@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import classify, importer, llm, newspaper, report, resources, search, stats, stickers
+from . import classify, importer, llm, newspaper, report, resources, search, stats, stickers, wrapped
 from .classify import labels
 from .classify.taxonomy import CATEGORY_KEYS, TAXONOMY_VERSION
 from .classify.taxonomy import public as taxonomy_public
@@ -211,7 +211,7 @@ def _refusal(request: Request) -> JSONResponse | None:
 async def security_headers(request: Request, call_next):
     # Es el único middleware y envuelve todo (API, páginas y archivos montados): lo rechazado no llega a ninguna ruta.
     resp = _refusal(request) or await call_next(request)
-    if not request.url.path.startswith(("/api/report", "/como-funciona", "/periodico/")):
+    if not request.url.path.startswith(("/api/report", "/api/wrapped", "/como-funciona", "/periodico/")):
         # Sin scripts ni estilos en línea, sin orígenes externos.
         resp.headers["Content-Security-Policy"] = (
             f"default-src 'self'; style-src 'self' {PLOT_STYLE_HASHES}; img-src 'self' data:; "
@@ -363,11 +363,11 @@ def do_search(q: str | None = Query(None, max_length=300), chat_id: int | None =
 
 
 @app.get("/api/resources")
-def get_resources(chat_id: int, kind: str = Query("document", pattern="^(document|link)$"), q: str | None = Query(None, max_length=200),
+def get_resources(chat_id: int, kind: str = Query("document", pattern="^(document|link|media)$"), q: str | None = Query(None, max_length=200),
                   order: str = Query("recent", pattern="^(recent|shared)$"),
                   date_from: str | None = Query(None, alias="from"), date_to: str | None = Query(None, alias="to"),
                   limit: int = 50, offset: int = 0, con=Depends(db)):
-    """Documentos (agrupados por versión) o enlaces compartidos en el chat."""
+    """Documentos (agrupados por versión), enlaces o enlaces a medios de comunicación del chat."""
     _chat(con, chat_id)
     return resources.library(con, chat_id, kind=kind, q=q, order=order, d_from=_date(date_from), d_to=_date(date_to),
                              limit=limit, offset=offset)
@@ -475,6 +475,23 @@ def get_report(chat_id: int, format: str = Query("html", pattern="^(html|txt)$")
     if format == "html":
         headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
     return Response(body, media_type="text/html; charset=utf-8" if format == "html" else "text/plain; charset=utf-8", headers=headers)
+
+
+@app.get("/api/wrapped")
+def get_wrapped(chat_id: int, date_from: str | None = Query(None, alias="from"), date_to: str | None = Query(None, alias="to"),
+                include_authors: bool = False, include_stickers: bool = True,
+                title: str | None = Query(None, max_length=120), download: bool = False, con=Depends(db)):
+    """Resumen visual tipo Wrapped: HTML autocontenido, sin scripts ni recursos externos.
+    Solo conteos deterministas; los autores entran únicamente si se piden explícitamente."""
+    _chat(con, chat_id)
+    data = wrapped.build(con, chat_id, _date(date_from), _date(date_to),
+                         include_authors=include_authors, include_stickers=include_stickers, title=title)
+    body = wrapped.to_html(data)
+    headers = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'"}
+    if download:
+        slug = re.sub(r"[^\w\-]+", "_", data["title"], flags=re.U).strip("_") or "chat"
+        headers["Content-Disposition"] = f'attachment; filename="wrapped.html"; filename*=UTF-8\'\'{quote("wrapped_" + slug)}.html'
+    return Response(body, media_type="text/html; charset=utf-8", headers=headers)
 
 
 # ---------------------------------------------------------------- periódico --

@@ -54,7 +54,11 @@ def test_resend_of_old_version_is_flagged(con):
 def test_documents_grouping_counts_and_filters(con):
     cid = chat_with_docs(con)
     lib = resources.library(con, cid)
-    assert lib["counts"] == {"documents": 3, "document_shares": 7, "unnamed_documents": 0, "links": 1, "link_shares": 2}
+    assert lib["counts"] == {
+        "documents": 3, "document_shares": 7, "unnamed_documents": 0,
+        "links": 1, "link_shares": 2,
+        "media_links": 0, "media_link_shares": 0, "media_outlets": 0,
+    }
     assert [d["title"] for d in lib["items"]] == ["informe", "2606.27334v1", "Manual-Demo"]          # más recientes primero
     assert resources.library(con, cid, order="shared")["items"][0]["title"] == "Manual-Demo"
     assert resources.library(con, cid, q="jota informe")["total"] == 1                              # también por quién compartió
@@ -143,3 +147,41 @@ def test_default_ports_are_the_same_link(con, scheme, port):
 @pytest.mark.parametrize("url", ["https://example.org:80/nota", "http://example.org:443/nota", "https://example.org:8443/nota"])
 def test_nondefault_ports_remain_distinct(url):
     assert resources.link_key(url) == url
+
+
+def test_media_outlets_catalog_and_library(con):
+    assert resources.media_outlet("www.nacion.com") == {"domain": "nacion.com", "name": "La Nación", "scope": "cr"}
+    assert resources.media_outlet("es.wired.com") == {"domain": "wired.com", "name": "WIRED", "scope": "intl"}
+    assert resources.media_outlet("amp.theguardian.com") == {"domain": "theguardian.com", "name": "The Guardian", "scope": "intl"}
+    assert resources.media_outlet("x.com") is None
+    assert resources.media_outlet("youtube.com") is None
+    assert resources.media_outlet("github.com") is None
+
+    lines = [
+        "[1/10/26, 09:00:00] Ana: https://x.com/alguien/status/1",
+        "[1/10/26, 09:01:00] Ana: https://www.nacion.com/tecnologia/ia-cr/nota1?utm_source=wa",
+        "[1/10/26, 09:02:00] Beto: https://nacion.com/tecnologia/ia-cr/nota1",
+        "[1/10/26, 09:03:00] Beto: https://delfino.cr/2026/01/ia-educacion",
+        "[1/10/26, 09:04:00] Carla: https://techcrunch.com/2026/01/10/ai-agents/",
+        "[1/10/26, 09:05:00] Carla: https://es.wired.com/articulos/ia-latam",
+    ]
+    cid = do_import(con, "medios.txt", data="\n".join(lines).encode("utf-8"), date_order="MDY")["chat_id"]
+
+    summary = resources.media_summary(con, cid)
+    assert summary["total_links"] == 5
+    assert summary["distinct_links"] == 4
+    assert summary["distinct_outlets"] == 4
+    assert summary["outlets"][0]["name"] == "La Nación" and summary["outlets"][0]["links"] == 2
+    assert summary["outlets"][0]["scope"] == "cr"
+    assert summary["links"][0]["url"] == "https://www.nacion.com/tecnologia/ia-cr/nota1"
+    assert summary["links"][0]["shares"] == 2
+
+    lib = resources.library(con, cid, kind="media", order="shared")
+    assert lib["kind"] == "media" and lib["total"] == 4
+    assert lib["counts"]["media_links"] == 4 and lib["counts"]["media_outlets"] == 4
+    assert all(it["outlet"] is not None for it in lib["items"])
+    assert all("x.com" not in it["domain"] for it in lib["items"])
+
+    # Búsqueda por nombre del medio
+    filtered = resources.library(con, cid, kind="media", q="Nación")
+    assert filtered["total"] == 1 and filtered["items"][0]["outlet"] == "La Nación"

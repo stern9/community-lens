@@ -4,6 +4,8 @@ from __future__ import annotations
 import calendar
 from datetime import date, timedelta
 
+from . import resources
+
 # Identidad usada para contar autores: el alias reconciliado si existe.
 AUTHOR_KEY = "COALESCE(a.canonical_id, a.id)"
 
@@ -32,6 +34,7 @@ DEFINITIONS = {
     "total_links": "Cantidad total de URLs encontradas; un mensaje con tres URLs suma tres.",
     "domains": "Dominio (sin 'www.') de cada URL. 'mensajes' cuenta mensajes distintos que lo mencionan; "
                "'enlaces' cuenta apariciones.",
+    "media_outlets": resources.MEDIA_CATALOG_NOTE,
     "media_omitted": "Mensajes de participantes con un marcador de adjunto no incluido en el TXT "
                      "(imagen, video, audio, sticker, GIF, documento, contacto).",
     "deleted": "Mensajes que el archivo muestra como eliminados. Cuentan como mensaje de participante; su texto no existe.",
@@ -187,6 +190,7 @@ def compute(con, chat_id: int, d_from: str | None = None, d_to: str | None = Non
         f"""SELECT l.domain, COUNT(DISTINCT l.message_id) messages, COUNT(*) links
             FROM links l JOIN messages m ON m.id = l.message_id WHERE {wm}
             GROUP BY l.domain ORDER BY messages DESC, links DESC, l.domain LIMIT 40""", p)]
+    media_outlets = resources.media_summary(con, chat_id, d_from, d_to, limit_outlets=15, limit_links=0)["outlets"]
     n_domains = one(f"SELECT COUNT(DISTINCT l.domain) n FROM links l JOIN messages m ON m.id=l.message_id WHERE {wm}")["n"]
     media = {r["media_kind"]: r["n"] for r in con.execute(
         f"SELECT m.media_kind, COUNT(*) n FROM messages m WHERE {wm} AND m.media_kind IS NOT NULL GROUP BY 1", p)}
@@ -228,7 +232,7 @@ def compute(con, chat_id: int, d_from: str | None = None, d_to: str | None = Non
                           "denominator": msgs},
         "daily": daily, "monthly": monthly,
         "weekday": weekday, "hour": hour, "weekday_hour": wh,
-        "domains": domains, "media_by_kind": media, "system_by_subtype": system,
+        "domains": domains, "media_outlets": media_outlets, "media_by_kind": media, "system_by_subtype": system,
         "definitions": DEFINITIONS,
     }
 

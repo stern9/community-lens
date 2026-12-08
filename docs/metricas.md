@@ -18,6 +18,7 @@ Todas las calcula SQL sobre la base local: el mismo archivo da siempre el mismo 
 | Mensajes con enlaces | Mensajes con al menos una URL | Mensajes de participantes |
 | Enlaces en total | URLs encontradas; un mensaje con tres suma tres | — |
 | Dominios | Por dominio: mensajes distintos que lo mencionan y cantidad de apariciones | — |
+| Medios de comunicación | Enlaces cuyo dominio pertenece al catálogo fijo de prensa de Costa Rica e internacionales de noticias y tecnología (excluye redes sociales) | — |
 | Multimedia omitida | Mensajes con marcador de adjunto no incluido en el TXT | Mensajes de participantes |
 | Día de semana / hora | Mensajes de participantes por hora local de la zona del chat | Mensajes de participantes |
 | Mes parcial | Mes que el historial o el filtro no cubren completo; se señala y no es comparable | — |

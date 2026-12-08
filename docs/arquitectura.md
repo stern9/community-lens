@@ -2,18 +2,19 @@
 
 ```
 community_lens/
-  __main__.py    Arranque: sin argumentos levanta la app; `periodico …` corre sin pantalla; `--help`.
+  __main__.py    Arranque: sin argumentos levanta la app; `periodico …` y `wrapped …` corren sin pantalla; `--help`.
   config.py      Configuración: la única lectura del entorno y de .env.
   parser.py      TXT → registros tipados. Sin base de datos, sin LLM.
   importer.py    Vista previa → confirmación, reconciliación de solapes, zona horaria, borrado.
   db.py          Esquema SQLite (+ FTS5).
   stats.py       Estadísticas oficiales en SQL, con definiciones y denominadores.
   search.py      Búsqueda FTS5, vista de contexto, conteos por categoría.
-  resources.py   Biblioteca de documentos (agrupados por versión) y enlaces; identidad de un enlace.
+  resources.py   Biblioteca de documentos (agrupados por versión), enlaces y catálogo fijo de medios; identidad de un enlace.
   stickers.py    Ranking de stickers por contenido de la imagen, con quién los manda.
   classify/      Proveedores de clasificación: rules (local), jev (opcional), openai_decisions (reservado).
     labels.py    Ejecución vigente, categoría efectiva y correcciones humanas: la única definición.
   report.py      Reporte agregado HTML / texto.
+  wrapped.py + wrapped.css  Wrapped visual autocontenido (HTML sin scripts), paquete web JSON + stickers y contexto seudonimizado.
   newspaper/     Periódico.
     __init__.py  Reglas de una edición, selección de enlaces, lectura de páginas, seudonimización, armado y sitio.
     edition.py   Qué es una edición guardada: campos, número de formato, conversión de formas anteriores y estados.
@@ -21,7 +22,7 @@ community_lens/
     brand_icons.py   Logos de las redes sociales (Simple Icons) que dibuja la plantilla.
   dates.py       Fechas en español para el periódico y el reporte.
   llm.py         Modelos de lenguaje sin atarse a un proveedor (Claude, OpenAI o compatible, Gemini).
-  cli.py         Periódico desde la terminal: importar, generar y publicar el sitio estático.
+  cli.py         Comandos de terminal sin levantar el servidor: `periodico` (importar, generar y publicar) y `wrapped` (HTML y paquete web).
   api.py         FastAPI + frontend estático. Los cuerpos de solicitud se validan al entrar.
 web/src/         Frontend en TypeScript estricto (ver frontend.md).
 web/dist/        JavaScript compilado desde web/src; versionado para correr sin Node.
@@ -104,6 +105,7 @@ Sin red, con una base temporal por prueba y sin leer el `.env` de quien las corr
 | `test_resources.py` | Agrupación de documentos por versión, reenvíos de versiones viejas, identidad de un enlace |
 | `test_stickers.py` | Solo stickers `.webp` reales del `.zip`, ranking por contenido, imágenes para mensajes de una exportación sin archivos sin duplicar, el mismo TXT ya importado solo agrega imágenes, borrado que respeta las de otros grupos, endpoint de la imagen |
 | `test_stats_search.py` | Totales y denominadores, meses parciales, enlaces vs. mensajes con enlaces, FTS y filtros, contexto, reporte solo agregado y escapado |
+| `test_wrapped.py` | Conteos deterministas del Wrapped (picos, rachas, franjas, dominios unificados), privacidad por defecto, filtro de teléfonos y dominios privados, stickers embebidos, exportación web (`--web-dir`), contexto seudonimizado, cabeceras CSP en `/api/wrapped` y CLI |
 | `test_classify.py` | Reglas, registro de ejecuciones, correcciones humanas sin sobrescribir, clasificados iguales en resumen y mensual, ejecución que falla no queda en curso, bloqueos y forma de la solicitud de Jev |
 | `test_newspaper.py` | Tipos de enlace, vista previa sin red ni modelos, seudonimización, enlaces solo del chat, consentimiento para lecturas, modo automático, `.zip`, línea de comandos (rango por defecto, grupos homónimos, validación, `--continuar`, códigos de salida, carpeta, salida JSON), ediciones guardadas con el formato anterior; borrador, aprobación y publicación: base anterior a las columnas de estado, banda de borrador, bytes aprobados frente a una plantilla nueva, integridad dañada (también con un registro de aprobación incompleto o ilegible), registro y validación de la aprobación, descartar y recuperar, borrador pendiente, todo `INSERT` nombra `status`; en el comando: `--aprobar` al generar y con `--edicion` (sin modelo ni red), quién, canal y destino rechazados con código 2 antes de importar, `--destino`, edición de otro grupo, `--descartar` y `--recuperar`, borrador pendiente que frena `--continuar`, `--borrador`, `--listar`, JSON de las acciones y aprobada dañada con código 1; versión pública: nada del sitio lleva la lectura, el nombre del grupo ni "En números" (frase y nombre centinela), `?publico=1` combinado con `?borrador=1` y sus nombres de archivo, rejilla de una columna sin cronología, heredada con lecturas publicada sin ellas, aprobadas antes de la versión pública (con y sin lecturas) fuera del sitio hasta reaprobarlas, bytes con lecturas salteados aunque digan `public`, `--borrador` como versión pública con banda igual a `?publico=1&borrador=1`, y los motivos de reaprobación en `--listar` |
 | `test_newspaper_net.py` | Descarga de páginas: direcciones no públicas, cada salto de una redirección, límite de tamaño, errores, fichas de redes sociales |

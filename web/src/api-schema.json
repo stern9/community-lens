@@ -987,6 +987,9 @@
         "media_omitted": {
           "type": "string"
         },
+        "media_outlets": {
+          "type": "string"
+        },
         "messages_with_links": {
           "type": "string"
         },
@@ -1025,6 +1028,7 @@
         "messages_with_links",
         "total_links",
         "domains",
+        "media_outlets",
         "media_omitted",
         "deleted",
         "partial_month",
@@ -1837,6 +1841,23 @@
           "description": "Mensaje más reciente que lo incluye.",
           "type": "number"
         },
+        "outlet": {
+          "description": "Nombre del medio si el dominio pertenece al catálogo de medios de comunicación; null si no.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outlet_scope": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MediaScope"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "sharers": {
           "items": {
             "type": "string"
@@ -1856,6 +1877,8 @@
         "key",
         "url",
         "domain",
+        "outlet",
+        "outlet_scope",
         "shares",
         "first_shared",
         "last_shared",
@@ -1893,6 +1916,45 @@
     },
     "LocalTimestamp": {
       "description": "Fecha local \"AAAA-MM-DD HH:MM:SS\".",
+      "type": "string"
+    },
+    "MediaOutletRow": {
+      "additionalProperties": false,
+      "properties": {
+        "distinct_links": {
+          "type": "number"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "links": {
+          "type": "number"
+        },
+        "messages": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/definitions/MediaScope"
+        }
+      },
+      "required": [
+        "domain",
+        "name",
+        "scope",
+        "messages",
+        "links",
+        "distinct_links"
+      ],
+      "type": "object"
+    },
+    "MediaScope": {
+      "enum": [
+        "cr",
+        "intl"
+      ],
       "type": "string"
     },
     "MergeAuthorRequest": {
@@ -2729,6 +2791,14 @@
       ],
       "type": "string"
     },
+    "ResourceKind": {
+      "enum": [
+        "document",
+        "link",
+        "media"
+      ],
+      "type": "string"
+    },
     "ResourceLibrary": {
       "additionalProperties": false,
       "properties": {
@@ -2747,6 +2817,15 @@
             "links": {
               "type": "number"
             },
+            "media_link_shares": {
+              "type": "number"
+            },
+            "media_links": {
+              "type": "number"
+            },
+            "media_outlets": {
+              "type": "number"
+            },
             "unnamed_documents": {
               "type": "number"
             }
@@ -2756,7 +2835,10 @@
             "document_shares",
             "unnamed_documents",
             "links",
-            "link_shares"
+            "link_shares",
+            "media_links",
+            "media_link_shares",
+            "media_outlets"
           ],
           "type": "object"
         },
@@ -2774,11 +2856,7 @@
           "type": "array"
         },
         "kind": {
-          "enum": [
-            "document",
-            "link"
-          ],
-          "type": "string"
+          "$ref": "#/definitions/ResourceKind"
         },
         "limit": {
           "type": "number"
@@ -2788,6 +2866,12 @@
         },
         "offset": {
           "type": "number"
+        },
+        "outlets": {
+          "items": {
+            "$ref": "#/definitions/MediaOutletRow"
+          },
+          "type": "array"
         },
         "total": {
           "type": "number"
@@ -2799,6 +2883,7 @@
         "limit",
         "offset",
         "items",
+        "outlets",
         "counts",
         "note"
       ],
@@ -3272,6 +3357,12 @@
           },
           "type": "object"
         },
+        "media_outlets": {
+          "items": {
+            "$ref": "#/definitions/MediaOutletRow"
+          },
+          "type": "array"
+        },
         "monthly": {
           "items": {
             "$ref": "#/definitions/MonthlyPoint"
@@ -3393,6 +3484,7 @@
         "hour",
         "weekday_hour",
         "domains",
+        "media_outlets",
         "media_by_kind",
         "system_by_subtype",
         "definitions"

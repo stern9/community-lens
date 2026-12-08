@@ -33,9 +33,10 @@ import argparse
 import json
 import sqlite3
 import sys
+from datetime import date
 from pathlib import Path
 
-from . import importer, llm, newspaper
+from . import importer, llm, newspaper, wrapped
 from .config import settings
 from .db import connect
 from .newspaper import edition
@@ -80,8 +81,9 @@ def _import(con, path: Path, chat, group: str | None, tz: str, date_order: str |
     Devuelve qué pasó: archivo, estado ("imported" o "duplicate"), grupo y conteos de la reconciliación."""
     if not path.is_file():
         raise importer.ImportError_("no_file", f"No existe el archivo {path}.")
-    data, name = importer.unzip_chat(path.read_bytes(), path.name)
-    pv = importer.preview(con, data, name, tz, date_order)
+    raw = path.read_bytes()
+    data, name = importer.unzip_chat(raw, path.name)
+    pv = importer.preview(con, data, name, tz, date_order, stickers=importer.zip_stickers(raw))
     if pv["needs_date_order"]:
         raise importer.ImportError_("date_order_required", "No se pudo detectar el orden de fecha del archivo; indicalo con --orden-fecha MDY, DMY o YMD.")
     rec = pv["recommendation"]
@@ -322,3 +324,96 @@ def periodico(argv: list[str]) -> int:
     if a.json:
         print(json.dumps(out, ensure_ascii=False))
     return code
+
+
+def wrapped_cli(argv: list[str] | None = None) -> int:
+    """Genera un Wrapped autocontenido (HTML y/o paquete web JSON+stickers) sin levantar el servidor (solo SQL local)."""
+    p = argparse.ArgumentParser(prog="community_lens wrapped",
+                                description="Genera un Wrapped determinista (HTML sin scripts y/o paquete web JSON + stickers).")
+    p.add_argument("--archivo", type=Path, help="Exportación .zip o .txt a importar antes de generar (opcional)")
+    p.add_argument("--grupo", help="Nombre exacto del grupo (existente o a crear con --archivo)")
+    p.add_argument("--grupo-id", type=int, action="append", help="ID de grupo ya importado (repetible con --web-dir)")
+    p.add_argument("--canal-nombre", action="append", help="Etiqueta pública para cada --grupo-id (en el mismo orden)")
+    p.add_argument("--orden-fecha", choices=("MDY", "DMY", "YMD"), help="Orden de fecha si --archivo resulta ambiguo")
+    p.add_argument("--desde", help="Primer día incluido (AAAA-MM-DD); omitido = desde el inicio")
+    p.add_argument("--hasta", help="Último día incluido (AAAA-MM-DD); omitido = hasta el último día")
+    p.add_argument("--titulo", help="Título personalizado en la portada (por defecto, el nombre del grupo)")
+    p.add_argument("--comunidad", default="", help="Nombre de la comunidad en --web-dir (opcional)")
+    p.add_argument("--subtitulo", default="", help="Subtítulo de la portada en --web-dir (opcional)")
+    p.add_argument("--cta-texto", default="", help="Texto descriptivo del bloque de cierre en --web-dir (opcional)")
+    p.add_argument("--cta-whatsapp", default="", help="Enlace de invitación de WhatsApp para el cierre en --web-dir")
+    p.add_argument("--cta-sitio", default="", help="Sitio web de la comunidad para el cierre en --web-dir")
+    p.add_argument("--con-autores", action="store_true", help="Incluir identificadores de participantes (en --web-dir oculta teléfonos)")
+    p.add_argument("--sin-stickers", action="store_true", help="No incrustar ni exportar imágenes de stickers")
+    p.add_argument("--excluir-sticker", action="append", default=[], help="Prefijo sha256 de sticker a omitir (repetible)")
+    p.add_argument("--agrupar-stickers-autor", action="append", default=[],
+                   help="Agrupa en un solo pack expandible los stickers exclusivos de ese autor (repetible)")
+    p.add_argument("--spam-stickers-autor", action="append", default=[],
+                   help="Excluye del conteo y podio los stickers exclusivos de ese autor y los guarda aparte como spam (repetible)")
+    p.add_argument("--salida", type=Path, help="Ruta del archivo HTML autocontenido a escribir")
+    p.add_argument("--web-dir", type=Path, help="Carpeta destino para data/wrapped.json y stickers/*.webp")
+    p.add_argument("--exportar-contexto", type=Path, help="Archivo local donde escribir el historial seudonimizado para análisis")
+    a = p.parse_args(argv)
+    if not (a.salida or a.web_dir or a.exportar_contexto):
+        p.error("Indicá al menos una salida: --salida, --web-dir o --exportar-contexto.")
+
+    con = None
+    try:
+        for val in (a.desde, a.hasta):
+            if val is not None:
+                date.fromisoformat(val)
+        con = connect()
+        group_ids = a.grupo_id or []
+        if len(group_ids) > 1 and (a.archivo or a.salida or a.exportar_contexto):
+            raise newspaper.NewspaperError(
+                "Varios --grupo-id solo aplican con --web-dir; para --archivo, --salida o --exportar-contexto indicá un solo grupo."
+            )
+        chat = newspaper.find_chat(con, a.grupo, group_ids[0] if len(group_ids) == 1 else None) if (a.grupo or len(group_ids) == 1) else None
+        if a.archivo:
+            res = _import(con, a.archivo, chat, a.grupo, settings().default_tz, a.orden_fecha)
+            chat = newspaper.find_chat(con, chat_id=res["chat_id"])
+            group_ids = [chat["id"]]
+        elif len(group_ids) > 1:
+            chat = newspaper.find_chat(con, chat_id=group_ids[0])
+        elif chat is None:
+            raise newspaper.NewspaperError("Indicá --archivo para importar, o un grupo ya importado con --grupo o --grupo-id.")
+        else:
+            group_ids = [chat["id"]]
+
+        excluded = set(a.excluir_sticker)
+        grouped = set(a.agrupar_stickers_autor)
+        spam_authors = set(a.spam_stickers_autor)
+        if a.salida:
+            data = wrapped.build(con, chat["id"], a.desde, a.hasta,
+                                 include_authors=a.con_autores, include_stickers=not a.sin_stickers, title=a.titulo,
+                                 exclude_stickers=excluded, group_stickers_by_author=grouped,
+                                 spam_sticker_authors=spam_authors)
+            a.salida.parent.mkdir(parents=True, exist_ok=True)
+            a.salida.write_text(wrapped.to_html(data), encoding="utf-8")
+            print(f"Wrapped escrito en {a.salida} ({data['stats']['totals']['participant_messages']} mensajes).")
+        if a.web_dir:
+            labels = a.canal_nombre or []
+            specs = []
+            for idx, cid in enumerate(group_ids):
+                c = newspaper.find_chat(con, chat_id=cid)
+                lbl = labels[idx].strip() if idx < len(labels) and labels[idx].strip() else c["name"]
+                specs.append({"chat_id": cid, "label": lbl})
+            default_title = f"{a.comunidad.strip()} Wrapped" if a.comunidad.strip() else f"{specs[0]['label']} Wrapped"
+            payload = wrapped.export_web_bundle(
+                con, specs, a.web_dir, title=a.titulo or default_title, community=a.comunidad,
+                subtitle=a.subtitulo, d_from=a.desde, d_to=a.hasta, include_authors=a.con_autores,
+                include_stickers=not a.sin_stickers, exclude_stickers=excluded,
+                group_stickers_by_author=grouped, spam_sticker_authors=spam_authors,
+                cta_body=a.cta_texto, cta_whatsapp=a.cta_whatsapp, cta_site=a.cta_sitio,
+            )
+            print(f"Paquete web escrito en {a.web_dir} ({len(payload['channels'])} canal(es)).")
+        if a.exportar_contexto:
+            info = wrapped.export_pseudonymized_context(con, chat["id"], a.exportar_contexto, a.desde, a.hasta)
+            print(f"Contexto seudonimizado escrito en {info['path']} ({info['messages']} mensajes, {info['chars']} caracteres).")
+        return EXIT_OK
+    except (newspaper.NewspaperError, importer.ImportError_, ValueError, OSError, sqlite3.Error) as err:
+        print("No se pudo:", getattr(err, "message", None) or err, file=sys.stderr)
+        return EXIT_ERROR
+    finally:
+        if con is not None:
+            con.close()

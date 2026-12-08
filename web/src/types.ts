@@ -345,6 +345,17 @@ export interface DomainRow {
   links: number;
 }
 
+export type MediaScope = "cr" | "intl";
+
+export interface MediaOutletRow {
+  domain: string;
+  name: string;
+  scope: MediaScope;
+  messages: number;
+  links: number;
+  distinct_links: number;
+}
+
 export interface Definitions {
   participant_messages: string;
   system_notices: string;
@@ -358,6 +369,7 @@ export interface Definitions {
   messages_with_links: string;
   total_links: string;
   domains: string;
+  media_outlets: string;
   media_omitted: string;
   deleted: string;
   partial_month: string;
@@ -390,6 +402,7 @@ export interface Stats {
   hour: number[];
   weekday_hour: WeekdayHourCell[];
   domains: DomainRow[];
+  media_outlets: MediaOutletRow[];
   media_by_kind: Record<string, number>;
   system_by_subtype: Record<string, number>;
   definitions: Definitions;
@@ -554,6 +567,9 @@ export interface LinkResource {
   key: string;
   url: string;
   domain: string;
+  /** Nombre del medio si el dominio pertenece al catálogo de medios de comunicación; null si no. */
+  outlet: string | null;
+  outlet_scope: MediaScope | null;
   /** Mensajes distintos que incluyen el enlace. */
   shares: number;
   first_shared: LocalTimestamp;
@@ -564,13 +580,25 @@ export interface LinkResource {
   sharers: string[];
 }
 
+export type ResourceKind = "document" | "link" | "media";
+
 export interface ResourceLibrary {
-  kind: "document" | "link";
+  kind: ResourceKind;
   total: number;
   limit: number;
   offset: number;
   items: (DocumentResource | LinkResource)[];
-  counts: { documents: number; document_shares: number; unnamed_documents: number; links: number; link_shares: number };
+  outlets: MediaOutletRow[];
+  counts: {
+    documents: number;
+    document_shares: number;
+    unnamed_documents: number;
+    links: number;
+    link_shares: number;
+    media_links: number;
+    media_link_shares: number;
+    media_outlets: number;
+  };
   note: string;
 }
 
