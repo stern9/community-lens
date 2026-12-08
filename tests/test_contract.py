@@ -119,8 +119,8 @@ def test_responses_match_typescript_types(client):
     mid = hit["items"][0]["id"]
     check("ContextResult", ok(client.get(f"/api/messages/{mid}/context", params={"before": 20, "after": 20})))
 
-    # Recursos: documentos (ninguno en este fixture) y enlaces
-    for params in ({"kind": "document"}, {"kind": "link"}, {"kind": "link", "q": "example", "order": "shared"}):
+    # Recursos: documentos (ninguno en este fixture), enlaces y medios
+    for params in ({"kind": "document"}, {"kind": "link"}, {"kind": "media"}, {"kind": "link", "q": "example", "order": "shared"}):
         check("ResourceLibrary", ok(client.get("/api/resources", params={"chat_id": cid, **params})))
 
     # Correcciones humanas: etiquetar y revertir

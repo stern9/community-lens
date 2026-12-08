@@ -151,6 +151,151 @@ def _pub(s: dict) -> dict:
             "author": s["author"], "times_shared": s["times_shared"], "first_shared": s["first_shared"]}
 
 
+# --------------------------------------------------- medios de comunicación --
+# Catálogo determinista de medios periodísticos (prensa de Costa Rica + medios internacionales de
+# noticias, economía y tecnología/IA). Excluye redes sociales (X, YouTube, Instagram, TikTok, etc.).
+# Cada entrada es dominio_canónico -> (nombre_visible, ámbito: "cr" | "intl").
+MEDIA_CATALOG_NOTE = (
+    "Catálogo fijo de medios de prensa de Costa Rica e internacionales de noticias y tecnología; "
+    "excluye redes sociales (X, YouTube, Instagram, LinkedIn, etc.)."
+)
+
+MEDIA_OUTLETS: dict[str, tuple[str, str]] = {
+    # Costa Rica y Centroamérica
+    "nacion.com": ("La Nación", "cr"),
+    "crhoy.com": ("CRHoy", "cr"),
+    "delfino.cr": ("Delfino.cr", "cr"),
+    "semanariouniversidad.com": ("Semanario Universidad", "cr"),
+    "elfinancierocr.com": ("El Financiero", "cr"),
+    "teletica.com": ("Teletica", "cr"),
+    "repretel.com": ("Repretel", "cr"),
+    "larepublica.net": ("La República", "cr"),
+    "ameliarueda.com": ("AmeliaRueda.com", "cr"),
+    "observador.cr": ("El Observador", "cr"),
+    "monumental.co.cr": ("Noticias Monumental", "cr"),
+    "elmundo.cr": ("El Mundo CR", "cr"),
+    "diarioextra.com": ("Diario Extra", "cr"),
+    "extra.cr": ("Diario Extra", "cr"),
+    "ncrnoticias.com": ("NCR Noticias", "cr"),
+    "columbia.co.cr": ("Noticias Columbia", "cr"),
+    "sinart.go.cr": ("SINART", "cr"),
+    "ticotimes.net": ("The Tico Times", "cr"),
+    "costaricanews.com": ("The Costa Rica News", "cr"),
+    "crprensa.com": ("CRPrensa", "cr"),
+    "amprensa.com": ("AMPrensa", "cr"),
+    "lateja.cr": ("La Teja", "cr"),
+    "hoyeneltec.tec.ac.cr": ("Hoy en el TEC", "cr"),
+    "forbescentroamerica.com": ("Forbes Centroamérica", "cr"),
+    "estrategiaynegocios.net": ("Estrategia & Negocios", "cr"),
+    "elcapitalfinanciero.com": ("El Capital Financiero", "cr"),
+    # Prensa general, economía y ciencia (internacional)
+    "nytimes.com": ("The New York Times", "intl"),
+    "washingtonpost.com": ("The Washington Post", "intl"),
+    "wsj.com": ("The Wall Street Journal", "intl"),
+    "ft.com": ("Financial Times", "intl"),
+    "bloomberg.com": ("Bloomberg", "intl"),
+    "bloomberglinea.com": ("Bloomberg Línea", "intl"),
+    "reuters.com": ("Reuters", "intl"),
+    "apnews.com": ("Associated Press", "intl"),
+    "bbc.com": ("BBC", "intl"),
+    "bbc.co.uk": ("BBC", "intl"),
+    "theguardian.com": ("The Guardian", "intl"),
+    "economist.com": ("The Economist", "intl"),
+    "cnbc.com": ("CNBC", "intl"),
+    "cnn.com": ("CNN", "intl"),
+    "forbes.com": ("Forbes", "intl"),
+    "businessinsider.com": ("Business Insider", "intl"),
+    "axios.com": ("Axios", "intl"),
+    "semafor.com": ("Semafor", "intl"),
+    "time.com": ("TIME", "intl"),
+    "theatlantic.com": ("The Atlantic", "intl"),
+    "newyorker.com": ("The New Yorker", "intl"),
+    "npr.org": ("NPR", "intl"),
+    "politico.com": ("Politico", "intl"),
+    "politico.eu": ("Politico Europe", "intl"),
+    "elpais.com": ("El País", "intl"),
+    "elmundo.es": ("El Mundo", "intl"),
+    "infobae.com": ("Infobae", "intl"),
+    "dw.com": ("DW", "intl"),
+    "france24.com": ("France 24", "intl"),
+    "euronews.com": ("Euronews", "intl"),
+    "latimes.com": ("Los Angeles Times", "intl"),
+    "fortune.com": ("Fortune", "intl"),
+    "fastcompany.com": ("Fast Company", "intl"),
+    "hbr.org": ("Harvard Business Review", "intl"),
+    "nature.com": ("Nature", "intl"),
+    "science.org": ("Science", "intl"),
+    "quantamagazine.org": ("Quanta Magazine", "intl"),
+    # Medios de tecnología, ciberseguridad e IA
+    "techcrunch.com": ("TechCrunch", "intl"),
+    "theverge.com": ("The Verge", "intl"),
+    "wired.com": ("WIRED", "intl"),
+    "arstechnica.com": ("Ars Technica", "intl"),
+    "technologyreview.com": ("MIT Technology Review", "intl"),
+    "technologyreview.es": ("MIT Technology Review", "intl"),
+    "theinformation.com": ("The Information", "intl"),
+    "venturebeat.com": ("VentureBeat", "intl"),
+    "the-decoder.com": ("THE DECODER", "intl"),
+    "thedecoder.com": ("THE DECODER", "intl"),
+    "404media.co": ("404 Media", "intl"),
+    "restofworld.org": ("Rest of World", "intl"),
+    "zdnet.com": ("ZDNET", "intl"),
+    "cnet.com": ("CNET", "intl"),
+    "engadget.com": ("Engadget", "intl"),
+    "mashable.com": ("Mashable", "intl"),
+    "gizmodo.com": ("Gizmodo", "intl"),
+    "xataka.com": ("Xataka", "intl"),
+    "genbeta.com": ("Genbeta", "intl"),
+    "hipertextual.com": ("Hipertextual", "intl"),
+    "siliconangle.com": ("SiliconANGLE", "intl"),
+    "theregister.com": ("The Register", "intl"),
+    "spectrum.ieee.org": ("IEEE Spectrum", "intl"),
+    "platformer.news": ("Platformer", "intl"),
+    "stratechery.com": ("Stratechery", "intl"),
+    "semianalysis.com": ("SemiAnalysis", "intl"),
+    "tldr.tech": ("TLDR", "intl"),
+    "bensbites.co": ("Ben's Bites", "intl"),
+    "bensbites.com": ("Ben's Bites", "intl"),
+    "therundown.ai": ("The Rundown AI", "intl"),
+    "ainews.smol.ai": ("AI News", "intl"),
+    "decrypt.co": ("Decrypt", "intl"),
+    "sifted.eu": ("Sifted", "intl"),
+    "techradar.com": ("TechRadar", "intl"),
+    "tomshardware.com": ("Tom's Hardware", "intl"),
+    "9to5mac.com": ("9to5Mac", "intl"),
+    "9to5google.com": ("9to5Google", "intl"),
+    "macrumors.com": ("MacRumors", "intl"),
+    "androidauthority.com": ("Android Authority", "intl"),
+    "bleepingcomputer.com": ("BleepingComputer", "intl"),
+    "krebsonsecurity.com": ("Krebs on Security", "intl"),
+    "darkreading.com": ("Dark Reading", "intl"),
+    "thehackernews.com": ("The Hacker News", "intl"),
+    "infoq.com": ("InfoQ", "intl"),
+    "contxto.com": ("Contxto", "intl"),
+    "latamlist.com": ("LatamList", "intl"),
+}
+
+_MEDIA_DOMAINS_BY_LEN = sorted(MEDIA_OUTLETS, key=len, reverse=True)
+_MEDIA_PREFIXES = ("www.", "m.", "mobile.", "amp.")
+
+
+def media_outlet(domain: str) -> dict | None:
+    """Identifica si un dominio pertenece a un medio del catálogo fijo; None si no coincide."""
+    d = (domain or "").strip().lower()
+    for p in _MEDIA_PREFIXES:
+        d = d.removeprefix(p)
+    if not d:
+        return None
+    if d in MEDIA_OUTLETS:
+        name, scope = MEDIA_OUTLETS[d]
+        return {"domain": d, "name": name, "scope": scope}
+    for key in _MEDIA_DOMAINS_BY_LEN:
+        if d.endswith("." + key):
+            name, scope = MEDIA_OUTLETS[key]
+            return {"domain": key, "name": name, "scope": scope}
+    return None
+
+
 def links(con, chat_id: int, d_from: str | None = None, d_to: str | None = None) -> list[dict]:
     where, p = _where(chat_id, d_from, d_to)
     rows = con.execute(
@@ -161,8 +306,13 @@ def links(con, chat_id: int, d_from: str | None = None, d_to: str | None = None)
     groups: dict[str, dict] = {}
     for r in rows:
         key = link_key(r["url"])
-        g = groups.setdefault(key, {"kind": "link", "key": key, "url": clean_url(r["url"]), "domain": r["domain"], "messages": set(),
-                                    "first_shared": r["ts_local"], "sharers": set()})
+        outlet = media_outlet(r["domain"])
+        g = groups.setdefault(key, {
+            "kind": "link", "key": key, "url": clean_url(r["url"]), "domain": r["domain"],
+            "outlet": outlet["name"] if outlet else None,
+            "outlet_scope": outlet["scope"] if outlet else None,
+            "messages": set(), "first_shared": r["ts_local"], "sharers": set(),
+        })
         g["messages"].add(r["id"])
         g["last_shared"], g["message_id"], g["author"] = r["ts_local"], r["id"], r["author"]
         if r["author"]:
@@ -171,11 +321,83 @@ def links(con, chat_id: int, d_from: str | None = None, d_to: str | None = None)
             for g in groups.values()]
 
 
+def media_summary(con, chat_id: int, d_from: str | None = None, d_to: str | None = None, *,
+                  limit_outlets: int = 20, limit_links: int = 12) -> dict:
+    """Resumen determinista de medios de comunicación citados y sus enlaces en el período."""
+    where, p = _where(chat_id, d_from, d_to)
+    rows = con.execute(
+        f"""SELECT l.url, l.domain, m.id, m.ts_local, COALESCE(ca.display_label, a.display_label, m.author_raw) author
+            FROM links l JOIN messages m ON m.id = l.message_id
+            LEFT JOIN authors a ON a.id = m.author_id LEFT JOIN authors ca ON ca.id = a.canonical_id
+            WHERE {where} ORDER BY m.seq""", p).fetchall()
+    total_links = 0
+    all_msgs: set[int] = set()
+    by_outlet: dict[tuple[str, str], dict] = {}
+    by_link: dict[str, dict] = {}
+    for r in rows:
+        outlet = media_outlet(r["domain"])
+        if not outlet:
+            continue
+        total_links += 1
+        all_msgs.add(r["id"])
+        lk_key = link_key(r["url"])
+        okey = (outlet["name"], outlet["scope"])
+        o = by_outlet.setdefault(okey, {
+            "domain": outlet["domain"], "name": outlet["name"], "scope": outlet["scope"],
+            "links": 0, "msgs": set(), "keys": set(), "domain_counts": {},
+        })
+        o["links"] += 1
+        o["msgs"].add(r["id"])
+        o["keys"].add(lk_key)
+        o["domain_counts"][outlet["domain"]] = o["domain_counts"].get(outlet["domain"], 0) + 1
+
+        g = by_link.setdefault(lk_key, {
+            "kind": "link", "key": lk_key, "url": clean_url(r["url"]), "domain": outlet["domain"],
+            "outlet": outlet["name"], "outlet_scope": outlet["scope"],
+            "messages": set(), "first_shared": r["ts_local"], "sharers": set(),
+        })
+        g["messages"].add(r["id"])
+        g["last_shared"], g["message_id"], g["author"] = r["ts_local"], r["id"], r["author"]
+        if r["author"]:
+            g["sharers"].add(r["author"])
+
+    ranked_outlets = sorted(by_outlet.values(), key=lambda x: (-x["links"], -len(x["msgs"]), x["name"]))
+    outlets = [{
+        "domain": max(o["domain_counts"], key=lambda d: (o["domain_counts"][d], d)),
+        "name": o["name"],
+        "scope": o["scope"],
+        "messages": len(o["msgs"]),
+        "links": o["links"],
+        "distinct_links": len(o["keys"]),
+    } for o in ranked_outlets[:limit_outlets]]
+
+    media_links = [{**{k: v for k, v in g.items() if k != "messages"}, "shares": len(g["messages"]),
+                    "sharers": sorted(g["sharers"])} for g in by_link.values()]
+    media_links.sort(key=lambda it: (it["shares"], it["last_shared"]), reverse=True)
+
+    return {
+        "total_links": total_links,
+        "distinct_links": len(by_link),
+        "messages": len(all_msgs),
+        "distinct_outlets": len(by_outlet),
+        "outlets": outlets,
+        "links": media_links[:limit_links] if limit_links > 0 else [],
+        "note": MEDIA_CATALOG_NOTE,
+    }
+
+
 def library(con, chat_id: int, *, kind: str = "document", q: str | None = None, order: str = "recent",
             d_from: str | None = None, d_to: str | None = None, limit: int = 50, offset: int = 0) -> dict:
     docs, unnamed = documents(con, chat_id, d_from, d_to)
     lks = links(con, chat_id, d_from, d_to)
-    items = docs if kind == "document" else lks
+    media_lks = [lk for lk in lks if lk["outlet"] is not None]
+    media_info = media_summary(con, chat_id, d_from, d_to, limit_outlets=20, limit_links=0)
+    if kind == "document":
+        items = docs
+    elif kind == "media":
+        items = media_lks
+    else:
+        items = lks
     needle = (q or "").casefold().strip()
     if needle:
         words = needle.split()
@@ -183,18 +405,26 @@ def library(con, chat_id: int, *, kind: str = "document", q: str | None = None, 
         def hay(it: dict) -> str:
             if it["kind"] == "document":
                 return " ".join([it["title"], it["key"]] + [v["name"] for v in it["versions"]] + it["sharers"]).casefold()
-            return " ".join([it["url"], it["domain"]] + it["sharers"]).casefold()
+            return " ".join([it["url"], it["domain"], it.get("outlet") or ""] + it["sharers"]).casefold()
         items = [it for it in items if all(w in hay(it) for w in words)]
     if order == "shared":
         items.sort(key=lambda it: (it["shares"], it["last_shared"]), reverse=True)
     else:
         items.sort(key=lambda it: it["last_shared"], reverse=True)
     limit, offset = max(1, min(int(limit), 200)), max(0, int(offset))
+    doc_note = (
+        "Los archivos no están en la exportación: aquí consta que se compartieron, cuándo y por quién. La «última "
+        "versión» es el número de versión más alto que aparece en el nombre del archivo dentro de este chat; no "
+        "se puede saber si existe una más nueva compartida en otro lugar, como enlace o con otro nombre."
+    )
     return {
         "kind": kind, "total": len(items), "limit": limit, "offset": offset, "items": items[offset: offset + limit],
-        "counts": {"documents": len(docs), "document_shares": sum(d["shares"] for d in docs), "unnamed_documents": unnamed,
-                   "links": len(lks), "link_shares": sum(l["shares"] for l in lks)},
-        "note": "Los archivos no están en la exportación: aquí consta que se compartieron, cuándo y por quién. La «última "
-                "versión» es el número de versión más alto que aparece en el nombre del archivo dentro de este chat; no "
-                "se puede saber si existe una más nueva compartida en otro lugar, como enlace o con otro nombre.",
+        "outlets": media_info["outlets"],
+        "counts": {
+            "documents": len(docs), "document_shares": sum(d["shares"] for d in docs), "unnamed_documents": unnamed,
+            "links": len(lks), "link_shares": sum(l["shares"] for l in lks),
+            "media_links": len(media_lks), "media_link_shares": sum(l["shares"] for l in media_lks),
+            "media_outlets": media_info["distinct_outlets"],
+        },
+        "note": MEDIA_CATALOG_NOTE if kind == "media" else doc_note,
     }

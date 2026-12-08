@@ -4,7 +4,7 @@ import type {
   ActivateRunResult, ApiErrorBody, ApproveRequest, AuthorsResult, CategoryKey, CategoryMonthly, CategorySummary, Chat, ChatRow,
   ChatUpdateRequest, Config, ContextResult, DateOrder, DeleteChatResult, ImportCommitRequest, ImportCommitResult,
   ImportPreview, ImportRecord, LabelsRequest, LabelsResult, MergeAuthorRequest, NewspaperEdition, NewspaperPreview,
-  NewspaperRequest, NewspaperResult, OkResult, ResourceLibrary, RunListItem, RunStartRequest, RunStartResult,
+  NewspaperRequest, NewspaperResult, OkResult, ResourceKind, ResourceLibrary, RunListItem, RunStartRequest, RunStartResult,
   SearchResult, Stats, StickerRanking,
 } from "./types.js";
 
@@ -100,7 +100,7 @@ export const mergeAuthor = (authorId: number, into: number): Promise<OkResult> =
 export const unmergeAuthor = (authorId: number): Promise<OkResult> => sendJson(`/api/authors/${authorId}/unmerge`, {});
 
 export const search = (p: SearchParams): Promise<SearchResult> => getJson("/api/search?" + qs({ ...p }));
-export const getResources = (s: Scope, kind: "document" | "link", q: string, order: "recent" | "shared", offset: number): Promise<ResourceLibrary> =>
+export const getResources = (s: Scope, kind: ResourceKind, q: string, order: "recent" | "shared", offset: number): Promise<ResourceLibrary> =>
   getJson("/api/resources?" + qs({ chat_id: s.chat_id, from: s.from, to: s.to, kind, q, order, limit: 40, offset }));
 export const getStickers = (s: Scope): Promise<StickerRanking> => getJson("/api/stickers?" + scopeQs(s));
 /** Dirección de la imagen de un sticker; se usa directo en <img src>. */
@@ -121,6 +121,14 @@ export const reportUrl = (s: Scope, format: "html" | "txt", includeAuthors: bool
   "/api/report?" + qs({ chat_id: s.chat_id, from: s.from, to: s.to, format, include_authors: includeAuthors && "true", download: download && "true" });
 export const getReportText = async (s: Scope, includeAuthors: boolean): Promise<string> =>
   (await request(reportUrl(s, "txt", includeAuthors))).text();
+export const wrappedUrl = (s: Scope, opts: { includeAuthors: boolean; includeStickers: boolean; title: string; download?: boolean }): string =>
+  "/api/wrapped?" + qs({
+    chat_id: s.chat_id, from: s.from, to: s.to,
+    include_authors: opts.includeAuthors && "true",
+    include_stickers: opts.includeStickers ? null : "false",
+    title: opts.title.trim() || null,
+    download: opts.download && "true",
+  });
 
 /** `from` o `to` vacíos: el backend completa el rango por defecto (termina el último día con mensajes). */
 export const previewNewspaper = (chatId: number, from: string, to: string, order: "recent" | "shared", maxArticles: number): Promise<NewspaperPreview> =>

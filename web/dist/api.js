@@ -73,6 +73,13 @@ export const startRun = (req) => sendJson("/api/classify/runs", req);
 export const activateRun = (runId) => sendJson(`/api/classify/runs/${runId}/activate`, {});
 export const reportUrl = (s, format, includeAuthors, download = false) => "/api/report?" + qs({ chat_id: s.chat_id, from: s.from, to: s.to, format, include_authors: includeAuthors && "true", download: download && "true" });
 export const getReportText = async (s, includeAuthors) => (await request(reportUrl(s, "txt", includeAuthors))).text();
+export const wrappedUrl = (s, opts) => "/api/wrapped?" + qs({
+    chat_id: s.chat_id, from: s.from, to: s.to,
+    include_authors: opts.includeAuthors && "true",
+    include_stickers: opts.includeStickers ? null : "false",
+    title: opts.title.trim() || null,
+    download: opts.download && "true",
+});
 /** `from` o `to` vacíos: el backend completa el rango por defecto (termina el último día con mensajes). */
 export const previewNewspaper = (chatId, from, to, order, maxArticles) => getJson("/api/newspaper/preview?" + qs({ chat_id: chatId, from, to, order, max_articles: maxArticles }));
 export const generateNewspaper = (req) => sendJson("/api/newspaper/editions", req);

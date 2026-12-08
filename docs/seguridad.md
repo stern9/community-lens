@@ -65,7 +65,7 @@ Qué sale de la máquina, y cuándo, está en la tabla "Privacidad" del [README]
 - El texto de las páginas y de los mensajes se le pasa a los modelos como material a resumir, con la indicación de
   tratar cualquier instrucción que contenga como contenido. Lo que devuelve el modelo se valida y entra escapado en
   la plantilla; las direcciones las pone el código.
-- El periódico y el reporte son HTML sin scripts; los diagramas (que sí llevan scripts en línea) se sirven con una
+- El periódico, el reporte y el Wrapped (`/api/wrapped`, que añade `img-src data:` para stickers `.webp`) son HTML sin scripts; los diagramas (que sí llevan scripts en línea) se sirven con una
   política propia que les impide hacer conexiones de red o llamar a la API.
 - En las lecturas de la conversación los mensajes van con seudónimos (P01, P02…) y sin teléfonos, correos ni
   menciones. Un nombre de pila escrito dentro de un mensaje sí puede ir. La pantalla muestra cuántos mensajes se

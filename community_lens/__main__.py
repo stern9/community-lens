@@ -13,6 +13,10 @@ Generar el periódico sin abrir la app:
   .venv/bin/python -m community_lens periodico --archivo export.zip --salida sitio/
   .venv/bin/python -m community_lens periodico --help     todas las opciones
 
+Generar un Wrapped HTML sin abrir la app:
+  .venv/bin/python -m community_lens wrapped --archivo export.zip --salida wrapped.html
+  .venv/bin/python -m community_lens wrapped --help       todas las opciones
+
 Puerto, zona horaria y modelos se configuran en .env (ver .env.example).
 """
 
@@ -22,6 +26,9 @@ def main(argv: list[str] | None = None) -> None:
     if argv[:1] == ["periodico"]:
         from .cli import periodico
         raise SystemExit(periodico(argv[1:]))
+    if argv[:1] == ["wrapped"]:
+        from .cli import wrapped_cli
+        raise SystemExit(wrapped_cli(argv[1:]))
     if argv[:1] in (["-h"], ["--help"]):
         print(USAGE, end="")
         raise SystemExit(0)

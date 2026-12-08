@@ -19,7 +19,8 @@ export const viewResumen: View = async ({ params, refresh }) => {
     rhythmCard(s, params.get("ritmo") === "calor"),
     categoriesAndReviewCards(s, cats),
     authorsCard(s, au, refresh),
-    domainsAndRecordsCards(s));
+    domainsAndRecordsCards(s),
+    mediaOutletsCard(s));
 };
 
 /** Métricas con su denominador, meses parciales, días sin mensajes y definiciones. */
@@ -37,7 +38,7 @@ function factsCard(s: Stats): HTMLElement {
     ["Autores activos", defs.active_authors], ["Días activos", defs.active_days], ["Promedios", defs.averages],
     ["Días de conversación", defs.conversation_days], ["Días sin mensajes", defs.silent_days],
     ["Los N más activos", defs.concentration], ["Mensajes con enlaces", defs.messages_with_links],
-    ["Enlaces en total", defs.total_links], ["Dominios", defs.domains], ["Multimedia omitida", defs.media_omitted],
+    ["Enlaces en total", defs.total_links], ["Dominios", defs.domains], ["Medios de comunicación", defs.media_outlets], ["Multimedia omitida", defs.media_omitted],
     ["Eliminados", defs.deleted], ["Mes parcial", defs.partial_month], ["Miembros silenciosos", defs.silent_members],
   ];
 
@@ -183,6 +184,25 @@ function domainsAndRecordsCards(s: Stats): HTMLElement {
         Object.entries(s.media_by_kind).map(([k, v]) => [h("span", null, "Multimedia omitida: " + k), h("span", null, n(v))]),
         h("span", null, "Mensajes eliminados"), h("span", null, n(t.deleted_messages)),
         h("span", null, "No reconocidos"), h("span", null, n(t.unrecognized)))));
+}
+
+/** Medios periodísticos reconocidos en el período, separados de redes sociales. */
+function mediaOutletsCard(s: Stats): HTMLElement {
+  const outlets = s.media_outlets;
+  const max = Math.max(1, ...outlets.map((o) => o.links));
+  return h("section", { class: "card" },
+    h("div", { class: "row spread" },
+      h("h3", null, "Medios de comunicación citados", kind("fact", "hecho")),
+      h("a", { href: "#/recursos?tipo=medios" }, "Ver enlaces a medios →")),
+    outlets.length
+      ? hbars(outlets.map((o) => ({
+        label: h("a", { href: "#/recursos?" + qs({ tipo: "medios", q: o.domain }) },
+          o.name, o.scope === "cr" ? " · CR" : ""),
+        value: o.links,
+        right: `${n(o.links)} enlace${o.links === 1 ? "" : "s"} · ${n(o.messages)} msj`,
+      })), max, n)
+      : h("p", { class: "muted" }, "No se encontraron enlaces a medios de comunicación del catálogo en este período."),
+    h("small", null, s.definitions.media_outlets));
 }
 
 /** Lo que no es un hecho calculado: la clasificación automática vigente y lo que espera revisión. */

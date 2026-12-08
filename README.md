@@ -52,12 +52,12 @@ Las dos formas se pueden importar en el mismo grupo: un mensaje con adjunto se r
 1. **Importar chat** → elegí el archivo. Revisá el diagnóstico, el orden de fecha detectado (con su evidencia) y el
    grupo de destino sugerido. Reimportar el mismo archivo no duplica nada; una exportación más nueva del mismo
    grupo solo agrega lo que falta.
-2. **Resumen** → métricas con su denominador, actividad por mes y por día, autores y dominios.
-3. **Recursos** → buscá un documento por nombre: última versión, anteriores, quién lo compartió y dónde.
+2. **Resumen** → métricas con su denominador, actividad por mes y por día, autores, dominios y medios de comunicación citados.
+3. **Recursos** → buscá un documento por nombre (última versión, anteriores, quién lo compartió y dónde), filtrá enlaces a **medios de comunicación** o revisá todos los enlaces.
    **Stickers** → los más mandados, con su imagen y quién los manda (hace falta el `.zip` con archivos).
 4. **Explorar** → buscá un término, filtrá por autor o categoría, abrí *Ver contexto* y probá *Copiar referencia*.
 5. **Categorías** → ejecutá *Clasificar con reglas*, entrá a una categoría y corregí un mensaje.
-6. **Reporte** → abrí o descargá el resumen agregado en HTML o texto.
+6. **Reporte** → abrí o descargá el resumen agregado en HTML o texto, o generá un **Wrapped** visual (tarjetas y póster) en HTML autocontenido sin scripts (también por CLI: `.venv/bin/python -m community_lens wrapped --help`).
 
 ## Generar el periódico
 
@@ -97,7 +97,7 @@ Esto es todo lo que sale de tu máquina, y cuándo:
 
 | Qué hacés | Qué sale | Hacia dónde |
 |---|---|---|
-| Importar, estadísticas, búsqueda, recursos, reporte, clasificar con reglas | Nada | — |
+| Importar, estadísticas, búsqueda, recursos, reporte, Wrapped, clasificar con reglas | Nada | — |
 | Clasificar con Jev (apagado por defecto; pide confirmación en cada ejecución) | El texto de cada mensaje a clasificar y el de hasta `JEV_CONTEXT_MESSAGES` mensajes previos (2 por defecto) | `api.typesafe.ai` |
 | Generar una edición del periódico | Una solicitud a cada página enlazada, desde tu máquina; el texto público de esas páginas | Los sitios enlazados; el modelo que redacta |
 | Pedir además una "lectura de la conversación" (casilla de confirmación aparte) | Los mensajes del rango con seudónimos (P01, P02…), sin teléfonos, correos ni menciones. Un nombre escrito dentro de un mensaje sí puede ir | Cada modelo marcado |
@@ -158,4 +158,4 @@ dibujado aquí; las marcas son de sus dueños.
 Community Lens se publica bajo la [licencia MIT](LICENSE). Las librerías copiadas en `web/vendor/` conservan la suya
 (ver [web/vendor/README.md](web/vendor/README.md)).
 
-[@stern9](https://github.com/stern9): 🤖 Generated with [Claude Code](https://claude.com/claude-code) (Claude Opus 5.5 y Claude Fable 5.1) · ☀️ Y Sol contraataca, desde [Codex](https://openai.com/codex/).
+[@stern9](https://github.com/stern9): 🤖 Generated with [Claude Code](https://claude.com/claude-code) (Claude Opus 5.5 y Claude Fable 5.1) · ☀️ Y Sol contraataca, desde [Codex](https://openai.com/codex/) · ✨ Y ahora en modo neón con Gemini 4 Neon desde T3 Code y Antigravity CLI.
